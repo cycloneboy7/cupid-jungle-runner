@@ -1,107 +1,142 @@
--- The player: a rectangle with velocity, gravity and tile collisions.
+
 local Player = {}
 Player.__index = Player
 
-local GRAVITY = 1900
-local MAX_FALL = 1100
-local MOVE_SPEED = 270
-local ACCEL = 2600
-local FRICTION = 2200
-local JUMP_SPEED = 680
-local COYOTE_TIME = 0.1   -- you can still jump just after walking off a ledge
-local JUMP_BUFFER = 0.12  -- a jump pressed just before landing still counts
+local SPEED = 220
 
 function Player.new(x, y)
-  return setmetatable({
-    x = x, y = y, w = 22, h = 30,
-    vx = 0, vy = 0,
-    onGround = false,
-    coyote = 0, buffer = 0,
-    facing = 1, squash = 0,
-  }, Player)
+    local self = setmetatable({}, Player)
+
+    self.x = x
+    self.y = y
+
+    self.w = 24
+    self.h = 30
+
+    self.speed = SPEED
+    self.facing = "down"
+
+    self.health = 100
+    self.maxHealth = 100
+
+    return self
 end
 
-function Player:jump()
-  self.buffer = JUMP_BUFFER
-end
-
+-- Rectangle collision test.
 local function overlaps(a, b)
-  return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
+    return a.x < b.x + b.w
+        and a.x + a.w > b.x
+        and a.y < b.y + b.h
+        and a.y + a.h > b.y
 end
-Player.overlaps = overlaps
+
+local function moveAxis(self, solids, amount, axis)
+    if amount == 0 then return end
+
+    if axis == "x" then
+        self.x = self.x + amount
+    else
+        self.y = self.y + amount
+    end
+
+    for _, solid in ipairs(solids) do
+        if overlaps(self, solid) then
+
+            if axis == "x" then
+                if amount > 0 then
+                    self.x = solid.x - self.w
+                else
+                    self.x = solid.x + solid.w
+                end
+            else
+                if amount > 0 then
+                    self.y = solid.y - self.h
+                else
+                    self.y = solid.y + solid.h
+                end
+            end
+        end
+    end
+end
 
 function Player:update(dt, solids)
-  -- Horizontal input with acceleration and friction.
-  local dir = 0
-  if love.keyboard.isDown("left", "a") then dir = dir - 1 end
-  if love.keyboard.isDown("right", "d") then dir = dir + 1 end
-  if dir ~= 0 then
-    self.vx = math.max(-MOVE_SPEED, math.min(MOVE_SPEED, self.vx + dir * ACCEL * dt))
-    self.facing = dir
-  else
-    local f = FRICTION * dt
-    if math.abs(self.vx) <= f then self.vx = 0 else self.vx = self.vx - f * (self.vx > 0 and 1 or -1) end
-  end
+    local dx = 0
+    local dy = 0
 
-  -- Jumping with coyote time and input buffering.
-  self.coyote = self.onGround and COYOTE_TIME or math.max(0, self.coyote - dt)
-  self.buffer = math.max(0, self.buffer - dt)
-  if self.buffer > 0 and self.coyote > 0 then
-    self.vy = -JUMP_SPEED
-    self.buffer, self.coyote = 0, 0
-    self.onGround = false
-    self.squash = -0.3
-  end
-
-  -- Releasing the jump key early makes a shorter jump.
-  local gravity = GRAVITY
-  if self.vy < 0 and not love.keyboard.isDown("up", "w", "space") then gravity = gravity * 2.2 end
-  self.vy = math.min(self.vy + gravity * dt, MAX_FALL)
-
-  -- Move one axis at a time and push out of any solid we hit.
-  self.x = self.x + self.vx * dt
-  for _, s in ipairs(solids) do
-    if overlaps(self, s) then
-      if self.vx > 0 then self.x = s.x - self.w elseif self.vx < 0 then self.x = s.x + s.w end
-      self.vx = 0
+    if love.keyboard.isDown("a", "left") then
+        dx = dx - 1
     end
-  end
 
-  local wasOnGround = self.onGround
-  self.onGround = false
-  self.y = self.y + self.vy * dt
-  for _, s in ipairs(solids) do
-    if overlaps(self, s) then
-      if self.vy > 0 then
-        self.y = s.y - self.h
-        self.onGround = true
-      elseif self.vy < 0 then
-        self.y = s.y + s.h
-      end
-      self.vy = 0
+    if love.keyboard.isDown("d", "right") then
+        dx = dx + 1
     end
-  end
-  if self.onGround and not wasOnGround then self.squash = 0.35 end
-  self.squash = self.squash * math.max(0, 1 - dt * 12)
+
+    if love.keyboard.isDown("w", "up") then
+        dy = dy - 1
+    end
+
+    if love.keyboard.isDown("s", "down") then
+        dy = dy + 1
+    end
+
+    -- Normalize diagonal movement.
+    local length = math.sqrt(dx * dx + dy * dy)
+
+    if length > 0 then
+        dx = dx / length
+        dy = dy / length
+
+        if math.abs(dx) > math.abs(dy) then
+            self.facing = dx > 0 and "right" or "left"
+        else
+            self.facing = dy > 0 and "down" or "up"
+        end
+    end
+
+    local moveX = dx * self.speed * dt
+    local moveY = dy * self.speed * dt
+
+    -- Separate axis collision.
+    moveAxis(self, solids, moveX, "x")
+    moveAxis(self, solids, moveY, "y")
 end
 
 function Player:draw()
-  local sx, sy = 1 + self.squash, 1 - self.squash
-  local cx, by = self.x + self.w / 2, self.y + self.h
-  love.graphics.push()
-  love.graphics.translate(cx, by)
-  love.graphics.scale(sx, sy)
-  love.graphics.setColor(0.91, 0.29, 0.6)
-  love.graphics.rectangle("fill", -self.w / 2, -self.h, self.w, self.h, 6, 6)
-  -- Eyes look where we are going.
-  love.graphics.setColor(1, 1, 1)
-  local ex = self.facing * 4
-  love.graphics.circle("fill", ex - 4, -self.h + 10, 4)
-  love.graphics.circle("fill", ex + 5, -self.h + 10, 4)
-  love.graphics.setColor(0.1, 0.1, 0.15)
-  love.graphics.circle("fill", ex - 4 + self.facing * 1.5, -self.h + 10, 2)
-  love.graphics.circle("fill", ex + 5 + self.facing * 1.5, -self.h + 10, 2)
-  love.graphics.pop()
+    love.graphics.setColor(0.95, 0.78, 0.48)
+
+    love.graphics.rectangle(
+        "fill",
+        self.x,
+        self.y,
+        self.w,
+        self.h,
+        5,
+        5
+    )
+
+    love.graphics.setColor(0.15, 0.10, 0.08)
+
+    -- Temporary eyes to indicate facing direction.
+    if self.facing == "down" then
+        love.graphics.circle("fill", self.x + 7, self.y + 20, 2)
+        love.graphics.circle("fill", self.x + 17, self.y + 20, 2)
+
+    elseif self.facing == "up" then
+        love.graphics.circle("fill", self.x + 7, self.y + 7, 2)
+        love.graphics.circle("fill", self.x + 17, self.y + 7, 2)
+
+    elseif self.facing == "left" then
+        love.graphics.circle("fill", self.x + 5, self.y + 12, 2)
+
+    elseif self.facing == "right" then
+        love.graphics.circle("fill", self.x + 19, self.y + 12, 2)
+    end
+
+    love.graphics.setColor(1, 1, 1, 1)
+end
+
+function Player:getCenter()
+    return self.x + self.w / 2, self.y + self.h / 2
 end
 
 return Player
