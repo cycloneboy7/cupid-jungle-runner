@@ -3,6 +3,7 @@ local Map = require("map")
 local Camera = require("camera")
 
 local tileset
+local props
 local world
 local player
 local solids
@@ -10,8 +11,10 @@ local backgrounds = {}
 local camera
 
 local function loadTextures()
-    tileset = love.graphics.newImage("jungle tileset.png")
-    tileset:setFilter("nearest", "nearest")
+  tileset = love.graphics.newImage("assets/TilesetField.png")
+  props = love.graphics.newImage("assets/TilesetNature.png")
+  tileset:setFilter("nearest", "nearest")
+  props:setFilter("nearest", "nearest")
 end
 
 local function restart()
@@ -25,7 +28,7 @@ end
 function love.load()
   love.graphics.setBackgroundColor(0.09, 0.09, 0.14)
   loadTextures()
-  world = Map.new(tileset)
+  world = Map.new(tileset, props)
 
   camera = Camera.new(world:getWidth(), world:getHeight())
   restart()

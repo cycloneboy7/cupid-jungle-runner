@@ -1,4 +1,3 @@
-
 local Camera = {}
 Camera.__index = Camera
 
