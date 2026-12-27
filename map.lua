@@ -58,6 +58,7 @@ function Map.new(tileset,props, seed)
   local self = setmetatable({}, Map)
 
   self.tileset = tileset
+  self.propSheet = props
   self.scatteredTiles = {}
 
   self.random = makeRandom(seed)
@@ -146,14 +147,11 @@ function Map:generate()
     local padding = def.w >= 48 and 35 or 12
 
     if not blocked then
-      self.placedProps[#self.placedProps + 1] = {
-        x = candidate.x,
-        y = candidate.y,
-        w = w,
-        h = h,
-        index = index,
-        scale = scale
-      }
+      for  _, other in ipairs(self.placedProps) do
+        if overlaps(candidate, other, padding) then
+          blocked = true
+        end
+      end
     end
   end
 
