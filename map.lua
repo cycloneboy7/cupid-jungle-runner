@@ -4,14 +4,24 @@ Map.__index = Map
 local WORLD_WIDTH = 2600
 local WORLD_HEIGHT = 1900
 
-local WORLD_SEED = 20093
+local WORLD_SEED = 200938
 
 local PROP_DEFS = {
-    {x = 0,   y = 0, w = 38, h = 32, scale = 1.5},
-    {x = 38,  y = 0, w = 38, h = 32, scale = 1.5},
-    {x = 115, y = 0, w = 38, h = 32, scale = 1.5},
-    {x = 307, y = 0, w = 38, h = 32, scale = 1.5},
-    {x = 345, y = 0, w = 38, h = 32, scale = 1.5}
+    -- Single Trees (32x32)
+  {x = 0,   y = 0,   w = 32, h = 32, scale = 5}, -- Round green tree
+  {x = 32,  y = 0,   w = 32, h = 32, scale = 5}, -- Pine tree
+  {x = 96,  y = 0,   w = 32, h = 32, scale = 3}, -- Rooted/swamp green tree
+  {x = 96,  y = 128, w = 32, h = 32, scale = 4}, -- Medium round tree
+  
+  -- Tree Clusters (64x48)
+  {x = 64,  y = 32,  w = 64, h = 48, scale = 2}, -- Round green tree cluster
+  
+  -- Tall & Large Trees
+  {x = 48,  y = 288, w = 48, h = 48, scale = 7}, -- Large green tree (bottom row)
+  
+  -- Bushes & Grass Tufts (16x16)
+  {x = 48,  y = 160, w = 16, h = 16, scale = 1.5}, -- Grass tuft 1
+  {x = 64,  y = 160, w = 16, h = 16, scale = 2},-- Tall grass 1
 }
 
 local WALL_SIZE = 64
@@ -115,7 +125,7 @@ function Map:generate()
   }
 
   -- Scatter green vegetation
-  local targetCount = 50
+  local targetCount = 150
   local attempts = 0
 
   while #self.placedProps < targetCount and attempts < 4000 do
