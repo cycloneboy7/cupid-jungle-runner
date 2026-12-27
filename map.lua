@@ -111,13 +111,17 @@ function Map:draw()
   love.graphics.setColor(1, 1, 1, 1)
 
   local grass = love.graphics.newQuad(
-      9, 57,
-      22, 24,
+      12, 60,
+      16, 16,
       self.tileset:getDimensions()
   )
 
+  love.graphics.setColor(0.65, 0.75, 0.22, 1)
+  love.graphics.rectangle("fill", 0, 0, self.width, self.height)
+  love.graphics.setColor(1,1,1,1)
+
   -- Stretch the grass texture across the entire arena
-  for y = 0, self.height - 1, 48 do
+  for y = 0, self.height - 1, 44 do
       for x = 0, self.width - 1, 44 do
         local angle = self.tileRotations[y .. "_" .. x] or 0
         love.graphics.draw(
@@ -125,15 +129,13 @@ function Map:draw()
             grass,
             x + 22, y + 22,
             angle,
-            2, 2,
-            11,11
+            2.75, 2.75,
+            8,8
         )
       end
   end
 
   love.graphics.setColor(1, 1, 1, 1)
 end
-
-
 
 return Map
