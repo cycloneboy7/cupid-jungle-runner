@@ -7,25 +7,11 @@ local WORLD_HEIGHT = 1900
 local WORLD_SEED = 20093
 
 local PROP_DEFS = {
-  --green tress and busshes
-  {x = 0, y = 0, w = 32, h = 32, scale = 1.5},
-  {x = 32, y = 0, w = 32, h = 32, scale = 1.5},
-  {x = 96, y = 0, w = 32, h = 32, scale = 1.5},
-  {x = 256, y = 0, w = 32, h = 32, scale = 1.5},
-  {x = 288, y = 0, w = 32, h = 32, scale = 1.5},
-
-  --green vegetation clusters
-  {x = 0, y = 0, w = 32, h = 48, scale = 1.3},
-  {x = 64, y = 0, w = 32, h = 48, scale = 1.3},
-  {x = 256, y = 0, w = 32, h = 48, scale = 1.3},
-  {x = 320, y = 0, w = 32, h = 48, scale = 1.3},
-
-  --small plants
-  {x = 0, y = 160, w = 32, h = 32, scale = 1.5},
-  {x = 32, y =  160, w = 32, h = 32, scale = 1.5},
-  {x = 64, y = 160, w = 32, h = 32, scale = 1.5},
-  {x = 96, y = 160, w = 32, h = 32, scale = 1.5},
-  {x = 128, y = 160, w = 32, h = 32, scale = 1.5},
+    {x = 0,   y = 0, w = 38, h = 32, scale = 1.5},
+    {x = 38,  y = 0, w = 38, h = 32, scale = 1.5},
+    {x = 115, y = 0, w = 38, h = 32, scale = 1.5},
+    {x = 307, y = 0, w = 38, h = 32, scale = 1.5},
+    {x = 345, y = 0, w = 38, h = 32, scale = 1.5}
 }
 
 local WALL_SIZE = 64
@@ -54,14 +40,16 @@ local function overlaps(a, b, padding)
         and a.y + a.h + padding > b.y
 end
 
-function Map.new(tileset,props, seed)
+function Map.new(tileset, props, seed)
+  assert(tileset, "Grass tileset was not loaded!")
+  assert(props, "Nature props spritesheet was not loaded!")
+
   local self = setmetatable({}, Map)
 
   self.tileset = tileset
   self.propSheet = props
-  self.scatteredTiles = {}
 
-  self.random = makeRandom(seed)
+  self.random = makeRandom(seed or WORLD_SEED)
 
   self.width = WORLD_WIDTH
   self.height = WORLD_HEIGHT
@@ -70,19 +58,21 @@ function Map.new(tileset,props, seed)
   self.tileRotations = {}
   self.placedProps = {}
   self.propQuads = {}
+
   self.spawn = {
       x = WORLD_WIDTH / 2,
       y = WORLD_HEIGHT / 2
   }
 
+  -- Create all sprite quads
   for i, def in ipairs(PROP_DEFS) do
-    self.propQuads[i] = love.graphics.newQuad(
-      def.x,
-      def.y,
-      def.w,
-      def.h,
-      self.propSheet:getDimensions()
-    )
+      self.propQuads[i] = love.graphics.newQuad(
+          def.x,
+          def.y,
+          def.w,
+          def.h,
+          self.propSheet:getDimensions()
+      )
   end
 
   self:generate()
@@ -102,62 +92,76 @@ end
 function Map:generate()
   local random = self.random
 
-  -- Arena perimeter.
+  -- Arena perimeter
   self:addSolid(0, 0, self.width, WALL_SIZE)
   self:addSolid(0, self.height - WALL_SIZE, self.width, WALL_SIZE)
   self:addSolid(0, 0, WALL_SIZE, self.height)
   self:addSolid(self.width - WALL_SIZE, 0, WALL_SIZE, self.height)
 
+  -- Fixed grass rotations
   for y = 0, self.height - 1, 44 do
-    for x = 0, self.width - 1, 44 do
-      self.tileRotations[y .. "_" .. x] = random(0, 3) * (math.pi / 2)
-    end
+      for x = 0, self.width - 1, 44 do
+          self.tileRotations[y .. "_" .. x] =
+              random(0, 3) * math.pi / 2
+      end
   end
 
+  -- Clear starting area
   local spawnClear = {
-    x = self.spawn.x - 220,
-    y = self.spawn.y - 220,
-    w = 440,
-    h = 440
+      x = self.spawn.x - 220,
+      y = self.spawn.y - 220,
+      w = 440,
+      h = 440
   }
 
-  --veges
-  local targetCount = 150
+  -- Scatter green vegetation
+  local targetCount = 50
   local attempts = 0
 
-  while #self.placedProps < targetCount and attempts < 2500 do
-    attempts = attempts + 1
-    local index = random(1, #PROP_DEFS)
-    local def = PROP_DEFS[index]
+  while #self.placedProps < targetCount and attempts < 4000 do
+      attempts = attempts + 1
 
-    local scale = def.scale
-    local w = def.w * scale
-    local h = def.h * scale
+      local index = random(1, #PROP_DEFS)
+      local def = PROP_DEFS[index]
 
-    local candidate = {
-      x = random(WALL_SIZE, self.width - WALL_SIZE - w),
-      y = random(WALL_SIZE, self.height - WALL_SIZE - h),
-      w = w,
-      h = h
-    }
+      local scale = def.scale
+      local w = def.w * scale
+      local h = def.h * scale
 
-    local blocked = overlaps(candidate, spawnClear, 25)
+      local candidate = {
+          x = random(WALL_SIZE, self.width - WALL_SIZE - w),
+          y = random(WALL_SIZE, self.height - WALL_SIZE - h),
+          w = w,
+          h = h
+      }
 
-    --larger veges
-    local padding = def.w >= 48 and 35 or 12
+      local blocked = overlaps(candidate, spawnClear, 20)
 
-    if not blocked then
-      for  _, other in ipairs(self.placedProps) do
-        if overlaps(candidate, other, padding) then
-          blocked = true
-        end
+      -- Prevent excessive overlapping
+      if not blocked then
+          for _, other in ipairs(self.placedProps) do
+              if overlaps(candidate, other, 65) then
+                  blocked = true
+                  break
+              end
+          end
       end
-    end
+
+      if not blocked then
+          self.placedProps[#self.placedProps + 1] = {
+              x = candidate.x,
+              y = candidate.y,
+              w = w,
+              h = h,
+              index = index,
+              scale = scale
+          }
+      end
   end
 
-  -- veges position in vertical
-  table.sort(self.placedProps, function(a,b)
-    return a.y < b.y
+  -- Depth order
+  table.sort(self.placedProps, function(a, b)
+      return a.y < b.y
   end)
 end
 
@@ -181,45 +185,56 @@ end
 
 
 function Map:draw()
-  love.graphics.setColor(1, 1, 1, 1)
+  -- Base grass
+  love.graphics.setColor(0.65, 0.75, 0.22, 1)
 
+  love.graphics.rectangle(
+      "fill",
+      0, 0,
+      self.width,
+      self.height
+  )
+
+  -- Grass texture
   local grass = love.graphics.newQuad(
       12, 60,
       16, 16,
       self.tileset:getDimensions()
   )
 
-  love.graphics.setColor(0.65, 0.75, 0.22, 1)
-  love.graphics.rectangle("fill", 0, 0, self.width, self.height)
-  love.graphics.setColor(1,1,1,1)
+  love.graphics.setColor(1, 1, 1, 1)
 
-  -- Stretch the grass texture across the entire arena
   for y = 0, self.height - 1, 44 do
       for x = 0, self.width - 1, 44 do
-        local angle = self.tileRotations[y .. "_" .. x] or 0
-        love.graphics.draw(
-            self.tileset,
-            grass,
-            x + 22, y + 22,
-            angle,
-            2.75, 2.75,
-            8,8
-        )
+          local angle = self.tileRotations[y .. "_" .. x] or 0
+
+          love.graphics.draw(
+              self.tileset,
+              grass,
+              x + 22,
+              y + 22,
+              angle,
+              2.75,
+              2.75,
+              8,
+              8
+          )
       end
   end
 
-  -- green forest props
+  -- Green vegetation
   love.graphics.setColor(1, 1, 1, 1)
 
   for _, prop in ipairs(self.placedProps) do
-    love.graphics.draw(
-      self.propSheet,
-      self.propQuads[prop.index],
-      prop.x,
-      prop.y,
-      0,
-      prop.scale
-    )
+      love.graphics.draw(
+          self.propSheet,
+          self.propQuads[prop.index],
+          prop.x,
+          prop.y,
+          0,
+          prop.scale,
+          prop.scale
+      )
   end
 
   love.graphics.setColor(1, 1, 1, 1)
