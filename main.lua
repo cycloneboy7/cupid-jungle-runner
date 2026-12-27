@@ -13,6 +13,7 @@ local camera
 local function loadTextures()
   tileset = love.graphics.newImage("assets/TilesetField.png")
   props = love.graphics.newImage("assets/TilesetNature.png")
+  
   tileset:setFilter("nearest", "nearest")
   props:setFilter("nearest", "nearest")
 end

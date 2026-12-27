@@ -4,6 +4,30 @@ Map.__index = Map
 local WORLD_WIDTH = 2600
 local WORLD_HEIGHT = 1900
 
+local WORLD_SEED = 20093
+
+local PROP_DEFS = {
+  --green tress and busshes
+  {x = 0, y = 0, w = 32, h = 32, scale = 1.5},
+  {x = 32, y = 0, w = 32, h = 32, scale = 1.5},
+  {x = 96, y = 0, w = 32, h = 32, scale = 1.5},
+  {x = 256, y = 0, w = 32, h = 32, scale = 1.5},
+  {x = 288, y = 0, w = 32, h = 32, scale = 1.5},
+
+  --green vegetation clusters
+  {x = 0, y = 0, w = 32, h = 48, scale = 1.3},
+  {x = 64, y = 0, w = 32, h = 48, scale = 1.3},
+  {x = 256, y = 0, w = 32, h = 48, scale = 1.3},
+  {x = 320, y = 0, w = 32, h = 48, scale = 1.3},
+
+  --small plants
+  {x = 0, y = 160, w = 32, h = 32, scale = 1.5},
+  {x = 32, y =  160, w = 32, h = 32, scale = 1.5},
+  {x = 64, y = 160, w = 32, h = 32, scale = 1.5},
+  {x = 96, y = 160, w = 32, h = 32, scale = 1.5},
+  {x = 128, y = 160, w = 32, h = 32, scale = 1.5},
+}
+
 local WALL_SIZE = 64
 local OBSTACLE_SIZE = 80
 
@@ -35,21 +59,30 @@ function Map.new(tileset,props, seed)
 
   self.tileset = tileset
   self.scatteredTiles = {}
-  self.tileRotations = {}
+
   self.random = makeRandom(seed)
 
   self.width = WORLD_WIDTH
   self.height = WORLD_HEIGHT
 
   self.solids = {}
-
+  self.tileRotations = {}
+  self.placedProps = {}
+  self.propQuads = {}
   self.spawn = {
       x = WORLD_WIDTH / 2,
       y = WORLD_HEIGHT / 2
   }
 
-  self.props = props
-  self.propSprites = {}
+  for i, def in ipairs(PROP_DEFS) do
+    self.propQuads[i] = love.graphics.newQuad(
+      def.x,
+      def.y,
+      def.w,
+      def.h,
+      self.propSheet:getDimensions()
+    )
+  end
 
   self:generate()
 
@@ -74,18 +107,60 @@ function Map:generate()
   self:addSolid(0, 0, WALL_SIZE, self.height)
   self:addSolid(self.width - WALL_SIZE, 0, WALL_SIZE, self.height)
 
-  for i = 1, 180 do
-    self.scatteredTiles[#self.scatteredTiles + 1] = {
-      x = random(0, self.width - 40),
-      y = random(0, self.height - 48)
-    }
-  end
-
   for y = 0, self.height - 1, 44 do
     for x = 0, self.width - 1, 44 do
       self.tileRotations[y .. "_" .. x] = random(0, 3) * (math.pi / 2)
     end
   end
+
+  local spawnClear = {
+    x = self.spawn.x - 220,
+    y = self.spawn.y - 220,
+    w = 440,
+    h = 440
+  }
+
+  --veges
+  local targetCount = 150
+  local attempts = 0
+
+  while #self.placedProps < targetCount and attempts < 2500 do
+    attempts = attempts + 1
+    local index = random(1, #PROP_DEFS)
+    local def = PROP_DEFS[index]
+
+    local scale = def.scale
+    local w = def.w * scale
+    local h = def.h * scale
+
+    local candidate = {
+      x = random(WALL_SIZE, self.width - WALL_SIZE - w),
+      y = random(WALL_SIZE, self.height - WALL_SIZE - h),
+      w = w,
+      h = h
+    }
+
+    local blocked = overlaps(candidate, spawnClear, 25)
+
+    --larger veges
+    local padding = def.w >= 48 and 35 or 12
+
+    if not blocked then
+      self.placedProps[#self.placedProps + 1] = {
+        x = candidate.x,
+        y = candidate.y,
+        w = w,
+        h = h,
+        index = index,
+        scale = scale
+      }
+    end
+  end
+
+  -- veges position in vertical
+  table.sort(self.placedProps, function(a,b)
+    return a.y < b.y
+  end)
 end
 
 function Map:getSolids()
@@ -133,6 +208,20 @@ function Map:draw()
             8,8
         )
       end
+  end
+
+  -- green forest props
+  love.graphics.setColor(1, 1, 1, 1)
+
+  for _, prop in ipairs(self.placedProps) do
+    love.graphics.draw(
+      self.propSheet,
+      self.propQuads[prop.index],
+      prop.x,
+      prop.y,
+      0,
+      prop.scale
+    )
   end
 
   love.graphics.setColor(1, 1, 1, 1)
