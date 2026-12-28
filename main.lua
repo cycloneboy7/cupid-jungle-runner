@@ -1,6 +1,7 @@
 local Player = require("player")
 local Map = require("map")
 local Camera = require("camera")
+local Enemy = require("enemy")
 
 local tileset
 local props
@@ -9,6 +10,8 @@ local player
 local solids
 local backgrounds = {}
 local camera
+local enemies = {}
+
 
 local function loadTextures()
   tileset = love.graphics.newImage("assets/TilesetField.png")
@@ -24,6 +27,13 @@ local function restart()
   player = Player.new(spawn.x, spawn.y)
 
   camera:update(1, player)
+
+  enemies = {}
+
+  table.insert(
+    enemies,
+    Enemy.new(spawn.x + 100, spawn.y + 100)
+  )
 end
 
 function love.load()
@@ -39,12 +49,21 @@ function love.update(dt)
   dt = math.min(dt, 1 / 30)
 
   player:update(dt, solids)
+
+  for _,enemy in ipairs(enemies) do
+    enemy:update(dt, player)
+  end
+  
   camera:update(dt, player)
 end
 
 function love.draw()
-    camera:attach()
+  camera:attach()
   world:draw()
+
+  for _, enemy in ipairs(enemies) do
+    enemy:draw()
+  end
   player:draw()
   camera:detach()
 end
