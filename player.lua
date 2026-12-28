@@ -66,7 +66,7 @@ function Player.new(x, y)
       image = image,
       frames = makeAnimation(image, data.frames),
       speed = data.speed,
-      loop = data.loop == false
+      loop = data.loop == true
     }
   end
     return self
@@ -215,7 +215,6 @@ function Player:update(dt, solids)
   end
 
   self:updateAnimation(dt)
-
   if not self.animationLocked then
     if moving then
       self:setAnimation("move")
@@ -227,7 +226,6 @@ end
 
 function Player:updateAnimation(dt)
   local anim = self.animations[self.currentAnimation]
-
   if not anim then return end
 
   self.animationTimer = self.animationTimer + dt
@@ -244,16 +242,6 @@ function Player:updateAnimation(dt)
       else
         self.frame = #anim.frames
         self.animationLocked = false
-
-        --stop attacking animation
-        local moving = love.keyboard.isDown("w", "a", "s", "d", "up", "down", "left", "right")
-
-        if moving then
-          self:setAnimation("move")
-        else
-          self:setAnimation("idle")
-        end
-
         return
       end
     end
