@@ -2,23 +2,90 @@ local Player = {}
 Player.__index = Player
 
 local SPEED = 220
+local FRAME_W = 24
+local FRAME_H = 24
+local SCALE = 2
+
+local ANIMATIONS = {
+  idle = {file = "sprites/player/loki/idle.png", frames = 3, speed = 5, loop = true},
+  move = {file = "sprites/player/loki/move.png", frames = 6, speed = 10, loop = true},
+  dash = {file = "sprites/player/loki/dash.png", frames = 6, speed = 14},
+  jump = {file = "sprites/player/loki/jump.png", frames = 4, speed = 9},
+  bite = {file = "sprites/player/loki/bite.png", frames = 3, speed = 10},
+  kick = {file = "sprites/player/loki/kick.png", frames = 3, speed = 10},
+  avoid = {file = "sprites/player/loki/avoid.png", frames = 3, speed = 10},
+  hurt = {file = "sprites/player/loki/hurt.png", frames = 4, speed = 9},
+  dead = {file = "sprites/player/loki/dead.png", frames = 5, speed = 7},
+  scan = {file = "sprites/player/loki/scan.png", frames = 6, speed = 8},
+}
+
+local function makeAnimation(image,frameCount)
+  local frames = {}
+
+  for i = 0, frameCount - 1 do
+    frames[#frames + 1] = love.graphics.newQuad(
+      i * FRAME_W,
+      0,
+      FRAME_W,
+      FRAME_H,
+      image:getDimensions()
+    )
+  end
+
+  return frames
+end
 
 function Player.new(x, y)
-    local self = setmetatable({}, Player)
+  local self = setmetatable({}, Player)
 
-    self.x = x
-    self.y = y
+  self.x = x
+  self.y = y
 
-    self.w = 24
-    self.h = 30
+  self.w = 24
+  self.h = 30
 
-    self.speed = SPEED
-    self.facing = "down"
+  self.speed = SPEED
+  self.facing = 1
 
-    self.health = 100
-    self.maxHealth = 100
+  self.health = 100
+  self.maxHealth = 100
 
+  self.animations = {}
+  self.currentAnimation = "idle"
+  self.frame = 1
+  self.animationTimer = 0
+
+  self.animationLocked = false
+  self.dashTimer = 0
+  self.dead = false
+
+  for name, data in pairs(ANIMATIONS) do
+    local image = love.graphics.newImage(data.file)
+    image:setFilter("nearest", "nearest")
+
+    self.animations[name] = {
+      image = image,
+      frames = makeAnimation(image, data.frames),
+      speed = data.speed,
+      loop = data.loop ~= false
+    }
+  end
     return self
+end
+
+function Player:setAnimation(name, locked)
+  if self.currentAnimation == name then
+    return
+  end
+
+  self.currentAnimation = name
+  self.frame = 1
+  self.animationTimer = 0
+  self.animationLocked = locked or false
+end
+
+function Player:playOnce()
+  
 end
 
 -- Rectangle collision test.
