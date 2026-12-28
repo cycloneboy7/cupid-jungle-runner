@@ -56,4 +56,8 @@ function love.keypressed(key)
     if key == "escape" then
         love.event.quit()
     end
+
+  if player then
+    player:keypressed(key)
+  end
 end

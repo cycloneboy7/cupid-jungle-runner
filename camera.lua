@@ -24,30 +24,32 @@ local function clamp(value, minimum, maximum)
 end
 
 function Camera:update(dt, player)
-    local screenW = love.graphics.getWidth()
-    local screenH = love.graphics.getHeight()
+  local screenW = love.graphics.getWidth()
+  local screenH = love.graphics.getHeight()
 
-    local playerX, playerY = player:getCenter()
+  local center = player:getCenter()
+  local playerX = center.x 
+  local playerY = center.y
 
-    local targetX = playerX - screenW / 2
-    local targetY = playerY - screenH / 2
+  local targetX = playerX - screenW / 2
+  local targetY = playerY - screenH / 2
 
-    targetX = clamp(
-        targetX,
-        0,
-        self.worldWidth - screenW
-    )
+  targetX = clamp(
+      targetX,
+      0,
+      self.worldWidth - screenW
+  )
 
-    targetY = clamp(
-        targetY,
-        0,
-        self.worldHeight - screenH
-    )
+  targetY = clamp(
+      targetY,
+      0,
+      self.worldHeight - screenH
+  )
 
-    local smooth = math.min(1, dt * self.smoothing)
+  local smooth = math.min(1, dt * self.smoothing)
 
-    self.x = self.x + (targetX - self.x) * smooth
-    self.y = self.y + (targetY - self.y) * smooth
+  self.x = self.x + (targetX - self.x) * smooth
+  self.y = self.y + (targetY - self.y) * smooth
 end
 
 function Camera:attach()
